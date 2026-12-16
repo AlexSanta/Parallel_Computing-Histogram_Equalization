@@ -11,19 +11,19 @@ int main() {
 
     for (const auto &imgName:imgNames)
     {
-        process_AoS_image_sequential(inputFolder+"/"+imgName+imgExt,
+        process_AoS_image_seq(inputFolder+"/"+imgName+imgExt,
                             outputFolder+"/"+imgName+"_aos_seq"+imgExt);
         std::cout<<std::endl;
 
-        process_SoA_image_sequential(inputFolder+"/"+imgName+imgExt,
+        process_SoA_image_seq(inputFolder+"/"+imgName+imgExt,
                             outputFolder+"/"+imgName+"_soa_seq"+imgExt);
         std::cout<<std::endl;
 
-        process_AoS_image_parallel(inputFolder+"/"+imgName+imgExt,
+        process_AoS_image_par(inputFolder+"/"+imgName+imgExt,
                             outputFolder+"/"+imgName+"_aos_par"+imgExt);
         std::cout<<std::endl;
 
-        process_SoA_image_parallel(inputFolder+"/"+imgName+imgExt,
+        process_SoA_image_par(inputFolder+"/"+imgName+imgExt,
                             outputFolder+"/"+imgName+"_soa_par"+imgExt);
         std::cout<<std::endl;
     }
