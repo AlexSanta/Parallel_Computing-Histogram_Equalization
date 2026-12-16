@@ -141,7 +141,8 @@ void process_AoS_image_seq(const std::string& inputPath, const std::string& outp
     update_STB_from_AoS_seq(img, aos);
 
     double endTime = omp_get_wtime();
-    std::cout << "Image processing time: " << endTime - startTime << std::endl;
+    double milliSecs = (endTime - startTime) * 1000;
+    std::cout << "Image processing time: " << milliSecs << " ms" << std::endl;
 
     img.saveImage(outputPath);
     std::cout << "Equalized image saved in " << outputPath << std::endl;
@@ -167,7 +168,8 @@ void process_AoS_image_par(const std::string& inputPath, const std::string& outp
     update_STB_from_AoS_par(img, aos);
 
     double endTime = omp_get_wtime();
-    std::cout << "Image processing time: " << endTime - startTime << std::endl;
+    double milliSecs = (endTime - startTime) * 1000;
+    std::cout << "Image processing time: " << milliSecs << " ms" << std::endl;
 
     img.saveImage(outputPath);
     std::cout << "Equalized image saved in " << outputPath << std::endl;
