@@ -4,7 +4,7 @@
 
 #include "aos_equalization.h"
 
-std::vector<Pixel> from_STB_to_AoS_sequential(const STBImage &stb){
+std::vector<Pixel> from_STB_to_AoS_seq(const STBImage &stb){
     int numPixels = stb.width * stb.height;
     std::vector<Pixel> aos(numPixels);
     for(int p=0; p<numPixels; p++) {
@@ -16,7 +16,7 @@ std::vector<Pixel> from_STB_to_AoS_sequential(const STBImage &stb){
     return aos;
 }
 
-std::vector<Pixel> from_STB_to_AoS_parallel(const STBImage &stb){
+std::vector<Pixel> from_STB_to_AoS_par(const STBImage &stb){
     int numPixels = stb.width * stb.height;
     std::vector<Pixel> aos(numPixels);
 
@@ -30,7 +30,7 @@ std::vector<Pixel> from_STB_to_AoS_parallel(const STBImage &stb){
     return aos;
 }
 
-std::array<int, L> compute_histogram_Y_sequential(const std::vector<Pixel> &aos){
+std::array<int, L> compute_histogram_Y_seq(const std::vector<Pixel> &aos){
     std::array<int,L> hist{0};
 
     for(const auto& p: aos){
@@ -41,7 +41,7 @@ std::array<int, L> compute_histogram_Y_sequential(const std::vector<Pixel> &aos)
     return hist;
 }
 
-std::array<int, L> compute_histogram_Y_parallel(const std::vector<Pixel> &aos){
+std::array<int, L> compute_histogram_Y_par(const std::vector<Pixel> &aos){
     std::array<int,L> hist{0};
     int numPixels = aos.size();
 
@@ -68,7 +68,7 @@ std::array<int, L> compute_histogram_Y_parallel(const std::vector<Pixel> &aos){
     return hist;
 }
 
-void apply_equalization_AoS_sequential(std::vector<Pixel> &aos, const std::array<std::uint8_t, L> &equalized){
+void apply_equalization_AoS_seq(std::vector<Pixel> &aos, const std::array<std::uint8_t, L> &equalized){
     for(auto& p: aos){
         float Y  = 0.299f * p.r + 0.587f * p.g + 0.114f * p.b;
         float Cb = -0.168736f * p.r - 0.331264f * p.g + 0.5f * p.b + 128;
@@ -82,7 +82,7 @@ void apply_equalization_AoS_sequential(std::vector<Pixel> &aos, const std::array
     }
 }
 
-void apply_equalization_AoS_parallel(std::vector<Pixel> &aos, const std::array<std::uint8_t, L> &equalized){
+void apply_equalization_AoS_par(std::vector<Pixel> &aos, const std::array<std::uint8_t, L> &equalized){
     int numPixels = aos.size();
 
     #pragma omp parallel for // NOLINT(openmp-use-default-none)
@@ -99,7 +99,7 @@ void apply_equalization_AoS_parallel(std::vector<Pixel> &aos, const std::array<s
     }
 }
 
-void update_STB_from_AoS_sequential(STBImage &stb, const std::vector<Pixel> &aos) {
+void update_STB_from_AoS_seq(STBImage &stb, const std::vector<Pixel> &aos) {
     int numPixels = stb.width * stb.height;
 
     for(int p = 0; p < numPixels; p++) {
@@ -110,7 +110,7 @@ void update_STB_from_AoS_sequential(STBImage &stb, const std::vector<Pixel> &aos
     }
 }
 
-void update_STB_from_AoS_parallel(STBImage &stb, const std::vector<Pixel> &aos) {
+void update_STB_from_AoS_par(STBImage &stb, const std::vector<Pixel> &aos) {
     int numPixels = stb.width * stb.height;
 
     #pragma omp parallel for // NOLINT(openmp-use-default-none)
@@ -122,7 +122,7 @@ void update_STB_from_AoS_parallel(STBImage &stb, const std::vector<Pixel> &aos) 
     }
 }
 
-void process_AoS_image_sequential(const std::string& inputPath, const std::string& outputPath){
+void process_AoS_image_seq(const std::string& inputPath, const std::string& outputPath){
     STBImage img;
     bool isRead = img.loadImage(inputPath);
     if (!isRead) {
@@ -133,12 +133,12 @@ void process_AoS_image_sequential(const std::string& inputPath, const std::strin
 
     double startTime = omp_get_wtime();
 
-    auto aos = from_STB_to_AoS_sequential(img);
-    auto hist = compute_histogram_Y_sequential(aos);
+    auto aos = from_STB_to_AoS_seq(img);
+    auto hist = compute_histogram_Y_seq(aos);
     auto cdf = compute_cdf(hist);
     auto equalized = compute_equalized_LUT(cdf, aos.size());
-    apply_equalization_AoS_sequential(aos,equalized);
-    update_STB_from_AoS_sequential(img, aos);
+    apply_equalization_AoS_seq(aos,equalized);
+    update_STB_from_AoS_seq(img, aos);
 
     double endTime = omp_get_wtime();
     std::cout << "Image processing time: " << endTime - startTime << std::endl;
@@ -147,7 +147,7 @@ void process_AoS_image_sequential(const std::string& inputPath, const std::strin
     std::cout << "Equalized image saved in " << outputPath << std::endl;
 }
 
-void process_AoS_image_parallel(const std::string& inputPath, const std::string& outputPath){
+void process_AoS_image_par(const std::string& inputPath, const std::string& outputPath){
     STBImage img;
     bool isRead = img.loadImage(inputPath);
     if (!isRead) {
@@ -159,12 +159,12 @@ void process_AoS_image_parallel(const std::string& inputPath, const std::string&
 
     double startTime = omp_get_wtime();
 
-    auto aos = from_STB_to_AoS_parallel(img);
-    auto input_hist = compute_histogram_Y_parallel(aos);
+    auto aos = from_STB_to_AoS_par(img);
+    auto input_hist = compute_histogram_Y_par(aos);
     auto cdf = compute_cdf(input_hist);
     auto equalized = compute_equalized_LUT(cdf, aos.size());
-    apply_equalization_AoS_parallel(aos,equalized);
-    update_STB_from_AoS_parallel(img, aos);
+    apply_equalization_AoS_par(aos,equalized);
+    update_STB_from_AoS_par(img, aos);
 
     double endTime = omp_get_wtime();
     std::cout << "Image processing time: " << endTime - startTime << std::endl;

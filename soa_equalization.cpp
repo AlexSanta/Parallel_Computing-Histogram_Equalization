@@ -4,7 +4,7 @@
 
 #include "soa_equalization.h"
 
-Image from_STB_to_SoA_sequential(const STBImage &stb){
+Image from_STB_to_SoA_seq(const STBImage &stb){
     int numPixels = stb.width * stb.height;
     Image soa;
     soa.r.resize(numPixels);
@@ -21,7 +21,7 @@ Image from_STB_to_SoA_sequential(const STBImage &stb){
     return soa;
 }
 
-Image from_STB_to_SoA_parallel(const STBImage &stb){
+Image from_STB_to_SoA_par(const STBImage &stb){
     int numPixels = stb.width * stb.height;
     Image soa;
     soa.r.resize(numPixels);
@@ -38,7 +38,7 @@ Image from_STB_to_SoA_parallel(const STBImage &stb){
     return soa;
 }
 
-std::array<int, L> compute_histogram_Y_sequential(const Image &soa){
+std::array<int, L> compute_histogram_Y_seq(const Image &soa){
     std::array<int,L> hist{0};
     int numPixels = soa.r.size();
 
@@ -50,7 +50,7 @@ std::array<int, L> compute_histogram_Y_sequential(const Image &soa){
     return hist;
 }
 
-std::array<int, L> compute_histogram_Y_parallel(const Image &soa){
+std::array<int, L> compute_histogram_Y_par(const Image &soa){
     std::array<int,L> hist{0};
     int numPixels = soa.r.size();
 
@@ -77,7 +77,7 @@ std::array<int, L> compute_histogram_Y_parallel(const Image &soa){
     return hist;
 }
 
-void apply_equalization_SoA_sequential(Image &soa, const std::array<std::uint8_t, L> &equalized){
+void apply_equalization_SoA_seq(Image &soa, const std::array<std::uint8_t, L> &equalized){
     int numPixels = soa.r.size();
 
     for(int i=0; i<numPixels; i++){
@@ -93,7 +93,7 @@ void apply_equalization_SoA_sequential(Image &soa, const std::array<std::uint8_t
     }
 }
 
-void apply_equalization_SoA_parallel(Image &soa, const std::array<std::uint8_t, L> &equalized){
+void apply_equalization_SoA_par(Image &soa, const std::array<std::uint8_t, L> &equalized){
     int numPixels = soa.r.size();
 
     #pragma omp parallel for // NOLINT(openmp-use-default-none)
@@ -110,7 +110,7 @@ void apply_equalization_SoA_parallel(Image &soa, const std::array<std::uint8_t, 
     }
 }
 
-void update_STB_from_SoA_sequential(STBImage &stb, const Image &soa) {
+void update_STB_from_SoA_seq(STBImage &stb, const Image &soa) {
     int numPixels = soa.r.size();
 
     for(int p = 0; p < numPixels; p++) {
@@ -122,7 +122,7 @@ void update_STB_from_SoA_sequential(STBImage &stb, const Image &soa) {
 
 }
 
-void update_STB_from_SoA_parallel(STBImage &stb, const Image &soa) {
+void update_STB_from_SoA_par(STBImage &stb, const Image &soa) {
     int numPixels = soa.r.size();
 
     #pragma omp parallel for // NOLINT(openmp-use-default-none)
@@ -134,7 +134,7 @@ void update_STB_from_SoA_parallel(STBImage &stb, const Image &soa) {
     }
 }
 
-void process_SoA_image_sequential(const std::string& inputPath, const std::string& outputPath){
+void process_SoA_image_seq(const std::string& inputPath, const std::string& outputPath){
     STBImage img;
     bool isRead = img.loadImage(inputPath);
     if (!isRead) {
@@ -145,12 +145,12 @@ void process_SoA_image_sequential(const std::string& inputPath, const std::strin
 
     double startTime = omp_get_wtime();
 
-    auto soa = from_STB_to_SoA_sequential(img);
-    auto hist = compute_histogram_Y_sequential(soa);
+    auto soa = from_STB_to_SoA_seq(img);
+    auto hist = compute_histogram_Y_seq(soa);
     auto cdf = compute_cdf(hist);
     auto equalized = compute_equalized_LUT(cdf, soa.r.size());
-    apply_equalization_SoA_sequential(soa, equalized);
-    update_STB_from_SoA_sequential(img, soa);
+    apply_equalization_SoA_seq(soa, equalized);
+    update_STB_from_SoA_seq(img, soa);
 
     double endTime = omp_get_wtime();
     std::cout << "Image processing time: " << endTime - startTime << std::endl;
@@ -159,7 +159,7 @@ void process_SoA_image_sequential(const std::string& inputPath, const std::strin
     std::cout << "Equalized image saved in " << outputPath << std::endl;
 }
 
-void process_SoA_image_parallel(const std::string& inputPath, const std::string& outputPath){
+void process_SoA_image_par(const std::string& inputPath, const std::string& outputPath){
     STBImage img;
     bool isRead = img.loadImage(inputPath);
     if (!isRead) {
@@ -171,12 +171,12 @@ void process_SoA_image_parallel(const std::string& inputPath, const std::string&
 
     double startTime = omp_get_wtime();
 
-    auto soa = from_STB_to_SoA_parallel(img);
-    auto hist = compute_histogram_Y_parallel(soa);
+    auto soa = from_STB_to_SoA_par(img);
+    auto hist = compute_histogram_Y_par(soa);
     auto cdf = compute_cdf(hist);
     auto equalized = compute_equalized_LUT(cdf, soa.r.size());
-    apply_equalization_SoA_parallel(soa, equalized);
-    update_STB_from_SoA_parallel(img, soa);
+    apply_equalization_SoA_par(soa, equalized);
+    update_STB_from_SoA_par(img, soa);
 
     double endTime = omp_get_wtime();
     std::cout << "Image processing time: " << endTime - startTime << std::endl;
